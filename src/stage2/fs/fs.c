@@ -1,11 +1,8 @@
 #include <console.h>
 #include <filesystem.h>
+#include <memory.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
-#include "fat/fat.h"
-
-static struct Fs fs;
 
 static const char *FsErrStr(FsErr err)
 {
@@ -21,41 +18,3 @@ static const char *FsErrStr(FsErr err)
     }
 }
 
-void FsInit(uint8_t drive, FsErr *err)
-{
-    FatInit(drive, &fs, err);
-
-    if (*err != FS_OK)
-    {
-	const char *errStr = FsErrStr(*err);
-
-	SetColor(LIGHT_RED, BLACK);
-	printf("FsInit: %s", errStr);
-	SetColor(WHITE, BLACK);
-    }
-}
-
-void *FsReadFile(const char *path, size_t size, uintptr_t dst)
-{
-    FsErr err = FS_OK;
-    void *ptr;
-    
-    if (!fs.ReadFile)
-    {
-	ptr = NULL;
-	err = -1;
-    }
-    else
-	ptr = fs.ReadFile(path, size, dst, &err);
-
-    if (err != FS_OK)
-    {
-	const char *errStr = FsErrStr(err);
-
-	SetColor(LIGHT_RED, BLACK);
-	printf("an error occurred while reading %s: %s\n", path, errStr);
-	SetColor(WHITE, BLACK);
-    }
-
-    return ptr;
-}
