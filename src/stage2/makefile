@@ -27,8 +27,6 @@ C_OBJECTS	:= $(BUILD_DIR)/main.o \
 		   $(BUILD_DIR)/ctype.o \
 		   $(BUILD_DIR)/fs.o \
 		   $(BUILD_DIR)/fat.o \
-		   $(BUILD_DIR)/fat16.o \
-		   $(BUILD_DIR)/partition.o
 
 ASM_OBJECTS	:= $(BUILD_DIR)/entry.o \
 		   $(BUILD_DIR)/bios16.o
@@ -68,12 +66,6 @@ $(BUILD_DIR)/fs.o: fs/fs.c
 $(BUILD_DIR)/fat.o: fs/fat/fat.c
 	$(CC) $(CFLAGS) -c fs/fat/fat.c -o $@
 
-$(BUILD_DIR)/fat16.o: fs/fat/fat16.c
-	$(CC) $(CFLAGS) -c fs/fat/fat16.c -o $@
-
-$(BUILD_DIR)/partition.o: fs/partition.c
-	$(CC) $(CFLAGS) -c fs/partition.c -o $@
-
 $(BUILD_DIR)/entry.o: entry.asm a20.asm gdt.asm
 	$(ASM) entry.asm -o $@
 
@@ -92,8 +84,6 @@ $(ELF): $(OBJECTS)
 	      $(BUILD_DIR)/ctype.o \
 	      $(BUILD_DIR)/fs.o \
 	      $(BUILD_DIR)/fat.o \
-	      $(BUILD_DIR)/fat16.o \
-	      $(BUILD_DIR)/partition.o \
 	      -o $@ $(LDFLAGS)
 
 

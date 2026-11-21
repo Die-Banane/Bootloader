@@ -1,3 +1,25 @@
+/*		this is a memory map of stage2
+ * 
+ *		+----------------------------+
+ * 		|  Reserved for BIOS         |
+ * 0x500 	+----------------------------+
+ * 		|  VBR of active partition   |
+ * 0x700	+----------------------------+
+ *		|  Root directory of active  |
+ *		|  partition                 |
+ * 0x4700	+----------------------------+
+ *		|  ReadDisk scratch buffer   |
+ * 0x6C00	+----------------------------+
+ *		|  Stack                     |
+ * 0x7C00	+----------------------------+
+ *		|  Dap for BiosReadDisk      |
+ * 0x7E00	+----------------------------+
+ *		|  Stage 2                   |
+ *		+----------------------------+
+ *
+ */
+
+
 #ifndef MEMORY_H
 #define MEMORY_H
 
@@ -9,5 +31,7 @@
 #define MAX_READ_SECTORS 127
 #define VBR_POS 0x500
 #define ROOT_DIR_POS 0x700
+#define SCRATCH_BUFFER_POS 0x4700
+#define SCRATCHBUFFER_SIZE (0x6C00-0x4700)
 
 #endif

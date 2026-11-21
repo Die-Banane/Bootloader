@@ -1,11 +1,86 @@
 #include <ctype.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <string.h>
 #include <stdio.h>
 #include <bios.h>
 #include <stdbool.h>
 #include <memory.h>
-#include "fat.h"
 #include "filesystem.h"
+
+struct Mbr
+{
+    uint8_t		raw[440];
+
+    //optional fields
+    uint32_t		diskId;
+    uint16_t		reserved;
+
+    Partition		table[4];
+
+    uint16_t		bootSignature;
+} __attribute__((packed));
+
+struct Ext16
+{
+    uint8_t 	driveNumber;
+    uint8_t	flags;
+    uint8_t	signature;
+    uint32_t	volumeId;
+
+    char	volumeLabel[11];
+    char	systemIdentifier[8];
+
+    uint8_t	raw[448];
+} __attribute__((packed));
+
+struct Ext32
+{
+    uint32_t	sectorsPerFat32;
+    uint16_t	flags;
+    uint16_t	fatVersion;
+    uint32_t	rootCluster;
+    uint16_t	fsInfoSector;
+    uint16_t	backupBootSector;
+    
+    uint8_t	reserved[12];
+
+    uint8_t	driveNumber;
+    uint8_t	ntFlags;
+    uint8_t	signature;
+    uint32_t	volumeId;
+
+    char	volumeLabel[11];
+    char	systemIdentifier[8];
+
+    uint8_t	raw[420];
+} __attribute__((packed));
+
+struct Bpb
+{
+    uint8_t 	jmp[3];
+    char 	oemName[8];
+
+    uint16_t 	bytesPerSector;
+    uint8_t 	sectorsPerCluster;
+    uint16_t 	reservedSectors;
+    uint8_t 	fatCount;
+    uint16_t 	rootEntriesCount;
+    uint16_t 	totalSectors16;
+    uint8_t 	mediadescriptor;
+    uint16_t 	sectorsPerFat16;
+    uint16_t 	sectorsPerTrack;
+    uint16_t 	headCount;
+    uint32_t 	hiddenSectors;
+    uint32_t 	totalSectors32;
+
+    union {
+	struct Ext16 ext16;
+	struct Ext32 ext32;
+    } ext;
+
+    uint16_t	bootSignature;
+} __attribute__((packed));
 
 struct DirEnt
 {
@@ -57,6 +132,9 @@ static bool LoadRootDir(FatVolume *vol)
 
 static FsErr LoadFat(FatVolume *vol)
 {
+
+
+    
     return FS_OK;
 }
 
@@ -161,16 +239,15 @@ static bool LoadCluster(uint16_t cluster, uintptr_t location, FatVolume *vol)
 
 
 
-static cluster16_t FindNextCusterLBA(cluster16_t currentCluster, FatVolume *vol)
+static fatCluster16_t FindNextCusterLBA(fatCluster16_t currentCluster, FatVolume *vol)
 {
-    //TODO load Fat first into RAM, then read it
+    // TODO: load Fat first into RAM, then read it
     return ((uint16_t*)(vol->fatLba * vol->bytesPerSector))[currentCluster];
 }
 
 FsErr FatInit(uint8_t drive, Partition *activePart, FatVolume *vol)
 {
-    if (!activePart)
-	return FS_NO_PARTITION;
+    if (!activePart) return FS_NO_PARTITION;
 
     uint32_t partitionStart = activePart->startLba;
 
@@ -230,7 +307,7 @@ FsErr FatInit(uint8_t drive, Partition *activePart, FatVolume *vol)
     return FS_OK;
 }
 
-void *Fat16ReadFile(const char *file, size_t size, uintptr_t dst, FsErr *err, FatVolume *vol)
+static void *Fat16ReadFile(const char *file, size_t size, uintptr_t dst, FsErr *err, FatVolume *vol)
 {
     printf("reading %zu bytes from %s...\n", size, file);
     if (size == 0) return NULL;
@@ -241,7 +318,7 @@ void *Fat16ReadFile(const char *file, size_t size, uintptr_t dst, FsErr *err, Fa
     uint32_t remainingSectors = (ent->size % bytesPerCluster) / vol->bytesPerSector;
     uint32_t totalSectors = fileSectors + remainingSectors;
 
-    cluster16_t currentCluster = ent->firstClusterLow;
+    fatCluster16_t currentCluster = ent->firstClusterLow;
     uintptr_t dest = dst;
     uint32_t remaining = totalSectors;
     while (remaining)
@@ -272,6 +349,20 @@ void *Fat16ReadFile(const char *file, size_t size, uintptr_t dst, FsErr *err, Fa
 
     return (void*)dst;
 }
+
+void *FatReadFile(const char *file, size_t size, uintptr_t dst, FatVolume *vol, FsErr *err)
+{
+    switch (vol->type)
+    {
+	case FAT_16:
+	    return Fat16ReadFile(file, size, dst, err, vol);
+	    break;
+
+	default:
+	    return NULL;
+    }
+}
+
 
 Partition *GetActivePartition(void)
 {

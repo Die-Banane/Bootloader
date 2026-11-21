@@ -1,4 +1,3 @@
-#include "fs/fat/fat.h"
 #include <stdio.h>
 #include <console.h>
 #include <filesystem.h>
