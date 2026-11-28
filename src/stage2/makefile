@@ -5,8 +5,7 @@ OBJCOPY		:= $(CROSS)objcopy -O binary
 ASM		:= nasm -f elf32
 BUILD_DIR	?= ../../build
 
-CFLAGS		:= -Iinclude \
-		   -m32 \
+CFLAGS		:= -m32 \
 		   -ffreestanding \
 		   -fno-builtin \
 		   -fno-pie \
@@ -25,7 +24,6 @@ C_OBJECTS	:= $(BUILD_DIR)/main.o \
 		   $(BUILD_DIR)/stdio.o \
 		   $(BUILD_DIR)/string.o \
 		   $(BUILD_DIR)/ctype.o \
-		   $(BUILD_DIR)/fs.o \
 		   $(BUILD_DIR)/fat.o \
 
 ASM_OBJECTS	:= $(BUILD_DIR)/entry.o \
@@ -60,11 +58,8 @@ $(BUILD_DIR)/string.o: string.c
 $(BUILD_DIR)/ctype.o: ctype.c
 	$(CC) $(CFLAGS) -c ctype.c -o $@
 
-$(BUILD_DIR)/fs.o: fs/fs.c
-	$(CC) $(CFLAGS) -c fs/fs.c -o $@
-
-$(BUILD_DIR)/fat.o: fs/fat/fat.c
-	$(CC) $(CFLAGS) -c fs/fat/fat.c -o $@
+$(BUILD_DIR)/fat.o: fat.c
+	$(CC) $(CFLAGS) -c fat.c -o $@
 
 $(BUILD_DIR)/entry.o: entry.asm a20.asm gdt.asm
 	$(ASM) entry.asm -o $@
@@ -82,7 +77,6 @@ $(ELF): $(OBJECTS)
 	      $(BUILD_DIR)/stdio.o \
 	      $(BUILD_DIR)/string.o \
 	      $(BUILD_DIR)/ctype.o \
-	      $(BUILD_DIR)/fs.o \
 	      $(BUILD_DIR)/fat.o \
 	      -o $@ $(LDFLAGS)
 

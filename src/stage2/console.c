@@ -2,8 +2,8 @@
  * this file is almost entirely vibe coded
  */
 #include <stdint.h>
-#include <memory.h>
-#include <console.h>
+#include "memory.h"
+#include "console.h"
 
 static volatile uint16_t *vga = (uint16_t*)VGA_POS;
 

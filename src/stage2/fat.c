@@ -1,12 +1,12 @@
-#include <ctype.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
-#include <stdio.h>
-#include <bios.h>
 #include <stdbool.h>
-#include <memory.h>
+#include "bios.h"
+#include "memory.h"
 #include "filesystem.h"
+#include "string.h"
+#include "ctype.h"
+#include "stdio.h"
 
 struct Mbr
 {
@@ -132,9 +132,6 @@ static bool LoadRootDir(FatVolume *vol)
 
 static FsErr LoadFat(FatVolume *vol)
 {
-
-
-    
     return FS_OK;
 }
 
@@ -242,7 +239,7 @@ static bool LoadCluster(uint16_t cluster, uintptr_t location, FatVolume *vol)
 static fatCluster16_t FindNextCusterLBA(fatCluster16_t currentCluster, FatVolume *vol)
 {
     // TODO: load Fat first into RAM, then read it
-    return ((uint16_t*)(vol->fatLba * vol->bytesPerSector))[currentCluster];
+    return ((uint16_t*)(vol->fatLba * SECTOR_SIZE))[currentCluster];
 }
 
 FsErr FatInit(uint8_t drive, Partition *activePart, FatVolume *vol)
@@ -278,7 +275,11 @@ FsErr FatInit(uint8_t drive, Partition *activePart, FatVolume *vol)
 	//translate everything to bios sectors
 	vol->totalSectors = totalSectors * scale;
 	vol->fatSectors = fatSectors * scale;
+
 	vol->rootSectors = rootSectors * scale;
+	if ((uint32_t)vol->rootSectors * SECTOR_SIZE > SCRATCH_BUFFER_POS)
+	    return FS_NOT_SUPPORTED; //rootdir got to big
+
 	vol->dataSectors = dataSectors * scale;
 
 	vol->type = FatDetect(vol);
@@ -287,7 +288,6 @@ FsErr FatInit(uint8_t drive, Partition *activePart, FatVolume *vol)
 	vol->type = FAT_UNKNOWN;
 
     vol->reserved = bpb->reservedSectors * scale;
-    vol->bytesPerSector = bpb->bytesPerSector;
     vol->sectorsPerCluster = bpb->sectorsPerCluster * scale;
 
     vol->fatLba = partitionStart + vol->reserved;
@@ -311,56 +311,22 @@ static void *Fat16ReadFile(const char *file, size_t size, uintptr_t dst, FsErr *
 {
     printf("reading %zu bytes from %s...\n", size, file);
     if (size == 0) return NULL;
-
-    struct DirEnt *ent = GetEntry(file, err, vol);
-    uint32_t bytesPerCluster = vol->sectorsPerCluster * vol->bytesPerSector;
-    uint32_t fileSectors = ent->size / bytesPerCluster / vol->bytesPerSector;
-    uint32_t remainingSectors = (ent->size % bytesPerCluster) / vol->bytesPerSector;
-    uint32_t totalSectors = fileSectors + remainingSectors;
-
-    fatCluster16_t currentCluster = ent->firstClusterLow;
-    uintptr_t dest = dst;
-    uint32_t remaining = totalSectors;
-    while (remaining)
-    {	
-	if (remaining >= vol->sectorsPerCluster)
-	{
-	    if (!LoadCluster(currentCluster, dest, vol))
-	    {
-		*err = FS_IO_ERROR;
-		return NULL;
-	    }
-	    dest += bytesPerCluster;
-	    remaining -= vol->sectorsPerCluster;
-	    currentCluster = FindNextCusterLBA(currentCluster, vol);
-	}
-	else
-	{
-	    if (!ReadDisk(vol->drive, remaining, currentCluster, dest))
-	    {
-		*err = FS_IO_ERROR;
-		return NULL;
-	    }
-	}
-    }
-
-    if (*err != FS_OK)
-	return NULL;
-
-    return (void*)dst;
+    return NULL;
 }
 
 void *FatReadFile(const char *file, size_t size, uintptr_t dst, FatVolume *vol, FsErr *err)
 {
+    void *result;
     switch (vol->type)
     {
 	case FAT_16:
-	    return Fat16ReadFile(file, size, dst, err, vol);
+	    result = Fat16ReadFile(file, size, dst, err, vol);
 	    break;
 
 	default:
-	    return NULL;
+	    result = NULL;
     }
+    return result;
 }
 
 

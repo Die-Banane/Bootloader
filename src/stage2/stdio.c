@@ -5,9 +5,9 @@
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdbool.h>
-#include <stdio.h>
-#include <string.h>
-#include <console.h>
+#include "stdio.h"
+#include "string.h"
+#include "console.h"
 
 /*
  * Formatted output.

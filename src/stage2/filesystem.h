@@ -45,12 +45,12 @@ typedef struct
     uint8_t drive;
     FatType type;
 
+    //everything is scaled to BIOS sectors (512B)
     uint16_t reserved;
     uint32_t fatSectors;
     uint32_t rootSectors;
     uint32_t dataSectors;
 
-    uint16_t bytesPerSector;
     uint8_t  sectorsPerCluster;
     uint32_t totalSectors;
     uint32_t totalClusters;

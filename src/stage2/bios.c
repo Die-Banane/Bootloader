@@ -1,7 +1,10 @@
-#include <console.h>
-#include <memory.h>
-#include <stdio.h>
-#include <bios.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include "console.h"
+#include "memory.h"
+#include "stdio.h"
+#include "bios.h"
+#include "string.h"
 
 #define LinearToSegOff(dst) \
     ((dst) / 16 > 0xffff \
@@ -51,21 +54,22 @@ static const char *IoErrStr(IoErr err)
     }
 }
 
-
 void* ReadDisk(uint8_t drive, uint16_t count, uint64_t srcSector, uintptr_t dst)
 {
     if (count == 0) return (void*)dst;
-    if (dst > RM_MAX || count > (RM_MAX - dst) / SECTOR_SIZE) return NULL;
+    bool highMem = (dst > RM_MAX || count > (RM_MAX - dst) / SECTOR_SIZE);
 
     //IMPORTANT: NEVER PLACE DAP IN HIGH MEMORY 
     //BiosReadDisk WILL FAIL!!!!!
     static volatile struct Dap *DAP = (struct Dap*)DAP_ADR;
 
-    uintptr_t cur = dst;
+    uintptr_t cur = highMem ? SCRATCH_BUFFER_POS : dst;
     uint16_t left = count;
 
     while (left)
     {
+	if (cur >= SCRATCH_BUFFER_POS + SCRATCHBUFFER_SIZE)
+	    memcpy((void*)dst, (void*)SCRATCH_BUFFER_POS, (size_t)SCRATCHBUFFER_SIZE);
 	uint16_t chunk = left < MAX_READ_SECTORS
 	    ? left
 	    : MAX_READ_SECTORS;
@@ -92,6 +96,9 @@ void* ReadDisk(uint8_t drive, uint16_t count, uint64_t srcSector, uintptr_t dst)
 	srcSector += chunk;
 	cur += (uintptr_t)chunk * SECTOR_SIZE;
     }
+
+    if (highMem)
+	memcpy((void*)dst, (void*)SCRATCH_BUFFER_POS, count * SECTOR_SIZE);
 
     return (void*)dst;
 }
