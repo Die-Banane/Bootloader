@@ -18,7 +18,7 @@ typedef enum
     DIRECTORY	= 0x10,
     ARCHIVE	= 0x20,
     LFN		= READ_ONLY | HIDDEN | SYSTEM | VOLUME_ID
-} FAT_ATTRIBUTES;
+} FatAttribute;
 
 typedef enum
 {
@@ -82,8 +82,8 @@ typedef struct
     uint32_t 	totalSectors;
 } __attribute__((packed)) Partition;
 
-FsErr FatInit(uint8_t drive, Partition *activePart, FatVolume *vol);
+FsErr FatInit(uint8_t drive, FatVolume *vol);
 void *FatReadFile(const char *path, size_t size, uintptr_t dst, FatVolume *vol, FsErr *err);
-Partition *GetActivePartition(void);
+uint32_t FatGetSize(const char *file, FsErr *err);
 
 #endif

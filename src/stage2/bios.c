@@ -1,12 +1,13 @@
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include "console.h"
 #include "memory.h"
 #include "stdio.h"
 #include "bios.h"
 #include "string.h"
 
-#define LinearToSegOff(dst) \
+#define LINEAR_TO_SEG_OFF(dst) \
     ((dst) / 16 > 0xffff \
 	? (0xffff << 16) | ((dst) - (0xffff * 0x10)) \
 	: (((dst) / 16) << 16) | ((dst) % 16))
@@ -54,22 +55,17 @@ static const char *IoErrStr(IoErr err)
     }
 }
 
-void* ReadDisk(uint8_t drive, uint16_t count, uint64_t srcSector, uintptr_t dst)
+static void *ReadDiskLow(uint8_t drive, uint16_t count, uint64_t srcSector, uintptr_t dst)
 {
-    if (count == 0) return (void*)dst;
-    bool highMem = (dst > RM_MAX || count > (RM_MAX - dst) / SECTOR_SIZE);
-
     //IMPORTANT: NEVER PLACE DAP IN HIGH MEMORY 
     //BiosReadDisk WILL FAIL!!!!!
     static volatile struct Dap *DAP = (struct Dap*)DAP_ADR;
 
-    uintptr_t cur = highMem ? SCRATCH_BUFFER_POS : dst;
+    uintptr_t cur = dst;
     uint16_t left = count;
 
     while (left)
     {
-	if (cur >= SCRATCH_BUFFER_POS + SCRATCHBUFFER_SIZE)
-	    memcpy((void*)dst, (void*)SCRATCH_BUFFER_POS, (size_t)SCRATCHBUFFER_SIZE);
 	uint16_t chunk = left < MAX_READ_SECTORS
 	    ? left
 	    : MAX_READ_SECTORS;
@@ -77,7 +73,7 @@ void* ReadDisk(uint8_t drive, uint16_t count, uint64_t srcSector, uintptr_t dst)
 	DAP->size 	= 16;
 	DAP->reserved	= 0;
 	DAP->count 	= chunk;
-	DAP->dest 	= LinearToSegOff(cur);
+	DAP->dest 	= LINEAR_TO_SEG_OFF(cur);
 	DAP->sector 	= srcSector;
 
 	IoErr err = BiosReadDisk(drive, DAP);
@@ -97,8 +93,32 @@ void* ReadDisk(uint8_t drive, uint16_t count, uint64_t srcSector, uintptr_t dst)
 	cur += (uintptr_t)chunk * SECTOR_SIZE;
     }
 
-    if (highMem)
-	memcpy((void*)dst, (void*)SCRATCH_BUFFER_POS, count * SECTOR_SIZE);
+    return (void*)dst;
+}
+
+void *ReadDisk(uint8_t drive, uint16_t count, uint64_t srcSector, uintptr_t dst)
+{
+    if (count == 0) return (void*)dst;
+
+    if (dst + (count * SECTOR_SIZE) <= RM_MAX)
+	return ReadDiskLow(drive, count, srcSector, dst);
+
+    uintptr_t dest = dst;
+    uint64_t left = count;
+
+    while (left)
+    {
+	uint64_t chunk = count <= SCRATCHBUFFER_SECTORS
+	    ? count
+	    : SCRATCHBUFFER_SECTORS;
+
+	if (!ReadDiskLow(drive, chunk, srcSector, SCRATCH_BUFFER_POS)) return NULL;
+
+	memcpy((void*)dest, (void*)SCRATCH_BUFFER_POS, (size_t)chunk * SECTOR_SIZE);
+
+	left -= chunk;
+	dest += SECTOR_SIZE;
+    }
 
     return (void*)dst;
 }

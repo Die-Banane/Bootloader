@@ -42,7 +42,7 @@ clean:
 	rm -rf $(BUILD_DIR)/*
 
 run: all
-	qemu-system-x86_64 -drive file=./disk.img,format=raw,if=ide,index=0,media=disk \
-	-d int,cpu_reset -no-reboot
+	qemu-system-i386 -drive file=./disk.img,format=raw,if=ide,index=0,media=disk \
+	-d int,cpu_reset -D $(BUILD_DIR)/qemu.log -no-reboot
 
 .PHONY: all clean run always stage1 stage2

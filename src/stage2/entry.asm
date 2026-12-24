@@ -42,7 +42,7 @@ pm_entry:
     mov fs, ax
     mov gs, ax
     mov ss, ax
-    mov esp, 0x7C00
+    mov esp, 0x7400
 
     movzx eax, byte [boot_drive]
     movzx ebx, word [space]

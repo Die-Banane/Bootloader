@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include "stdio.h"
 #include "bios.h"
 #include "memory.h"
 #include "filesystem.h"
@@ -84,18 +85,18 @@ struct Bpb
 
 struct DirEnt
 {
-    char	fileName[11];
-    uint8_t	attributes;
-    uint8_t	reserved;
-    uint8_t	creationTimeTenth;
-    uint16_t	creationTime;
-    uint16_t	creationDate;
-    uint16_t	lastAccessDate;
-    uint16_t	firstClusterHigh; //for FAT 12 and FAT 16 always 0
-    uint16_t	lastModTime;
-    uint16_t	lastModDate;
-    uint16_t	firstClusterLow;
-    uint32_t	size;
+    unsigned char	fileName[11];
+    uint8_t		attributes;
+    uint8_t		reserved;
+    uint8_t		creationTimeTenth;
+    uint16_t		creationTime;
+    uint16_t		creationDate;
+    uint16_t		lastAccessDate;
+    uint16_t		firstClusterHigh; //for FAT 12 and FAT 16 always 0
+    uint16_t		lastModTime;
+    uint16_t		lastModDate;
+    uint16_t		firstClusterLow;
+    uint32_t		size;
 } __attribute__((packed));
 
 struct longFile
@@ -112,13 +113,26 @@ struct longFile
 
 static struct
 {
-    union DirSlot {
+    /*union DirSlot {
 	struct DirEnt ent;
 	struct longFile lfn;
-    } *dir;
+    } *dir;*/
 
+    struct DirEnt *dir;
     uint32_t entries;
 } rootDir = {0};
+
+static Partition *GetActivePartition(void)
+{
+    static struct Mbr *mbr = (struct Mbr*)(MBR_POS);
+    for (int i = 0; i < 4; i++)
+    {
+	if (mbr->table[i].active == 0x80) 
+	    return &mbr->table[i];
+    }
+
+    return NULL;
+}
 
 static bool LoadRootDir(FatVolume *vol)
 {
@@ -128,11 +142,6 @@ static bool LoadRootDir(FatVolume *vol)
     rootDir.entries = vol->rootEntries;
 
     return true;
-}
-
-static FsErr LoadFat(FatVolume *vol)
-{
-    return FS_OK;
 }
 
 static bool To83(const char *str, char out[12])
@@ -181,7 +190,7 @@ static bool To83(const char *str, char out[12])
     return true;
 }
 
-static struct DirEnt *GetEntry(const char *file, FsErr *err, FatVolume *vol)
+static struct DirEnt *GetEntry(const char *file, FsErr *err)
 {
     if (!rootDir.dir)
     {
@@ -190,29 +199,47 @@ static struct DirEnt *GetEntry(const char *file, FsErr *err, FatVolume *vol)
     }
 
     char file83[12];
-    char cFileName[12];
-    cFileName[11] = '\0';
-
     To83(file, file83);
 
     for (size_t i = 0; i < rootDir.entries; i++)
     {
-	struct DirEnt current = rootDir.dir[i].ent;
-	if (current.attributes == LFN)
-	    //TODO: read long file entries correctly
-	    continue;
+	struct DirEnt current = rootDir.dir[i];
+	if (current.fileName[0] == 0x00) break; //end of a chain
+	if (current.fileName[0] == 0xe5) continue; //this entry was deleted
+	if (current.attributes & LFN) continue;
+	if (current.attributes & (VOLUME_ID | DIRECTORY)) continue;
 
-	memcpy(cFileName, current.fileName, sizeof(cFileName) / sizeof(cFileName[0]) - 1);
-
-	if (strcmp(cFileName, file83) == 0)
+	if (memcmp(current.fileName, file83, 11) == 0)
 	{
 	    *err = FS_OK;
-	    return &(rootDir.dir[i].ent);
+	    return &(rootDir.dir[i]);
 	}
     }
 
     *err = FS_FILE_NOT_FOUND;
     return NULL;
+}
+
+static bool LoadCluster(uint16_t cluster, uintptr_t location, FatVolume *vol)
+{
+    uint64_t lba = (uint64_t)(cluster - 2) * vol->sectorsPerCluster + vol->dataLba;
+    if (!ReadDisk(vol->drive, vol->sectorsPerCluster, lba, location))
+	return false;
+
+    return true;
+}
+
+static uint16_t GetNextCuster(uint16_t currentCluster, FatVolume *vol)
+{
+    uint32_t offset = (uint32_t)currentCluster * 2;
+    uint64_t sector = (vol->fatLba + offset) / SECTOR_SIZE;
+    uint16_t inSectorOffset = offset % SECTOR_SIZE;
+
+    //reuse VBR_POS, because we only need the VBR to initialize the FatVolume struct
+    uint16_t *loaded = (uint16_t*)ReadDisk(vol->drive, 1, sector, VBR_POS);
+
+    uint16_t nextCluster = *(loaded + inSectorOffset);
+    return nextCluster;
 }
 
 static FatType FatDetect(FatVolume *vol)
@@ -225,30 +252,12 @@ static FatType FatDetect(FatVolume *vol)
 	return FAT_32;
 }
 
-static bool LoadCluster(uint16_t cluster, uintptr_t location, FatVolume *vol)
+FsErr FatInit(uint8_t drive, FatVolume *vol)
 {
-    uint64_t sector = ((cluster - 2) * vol->sectorsPerCluster) + vol->dataLba;
-    if (!ReadDisk(vol->drive, vol->sectorsPerCluster, sector, location))
-	return false;
-
-    return true;
-}
-
-
-
-static fatCluster16_t FindNextCusterLBA(fatCluster16_t currentCluster, FatVolume *vol)
-{
-    // TODO: load Fat first into RAM, then read it
-    return ((uint16_t*)(vol->fatLba * SECTOR_SIZE))[currentCluster];
-}
-
-FsErr FatInit(uint8_t drive, Partition *activePart, FatVolume *vol)
-{
+    const Partition *activePart = GetActivePartition();
     if (!activePart) return FS_NO_PARTITION;
 
-    uint32_t partitionStart = activePart->startLba;
-
-    struct Bpb *bpb = ReadDisk(drive, 1, partitionStart, 0x500);
+    struct Bpb *bpb = ReadDisk(drive, 1, activePart->startLba, VBR_POS);
     if (!bpb || bpb->bootSignature != BOOT_SIG)
 	return FS_NO_BOOT_SIGNATURE;
 
@@ -290,7 +299,7 @@ FsErr FatInit(uint8_t drive, Partition *activePart, FatVolume *vol)
     vol->reserved = bpb->reservedSectors * scale;
     vol->sectorsPerCluster = bpb->sectorsPerCluster * scale;
 
-    vol->fatLba = partitionStart + vol->reserved;
+    vol->fatLba = activePart->startLba + vol->reserved;
     vol->rootLba = vol->fatLba + vol->fatSectors;
     vol->dataLba = vol->rootLba + vol->rootSectors;
 
@@ -302,16 +311,45 @@ FsErr FatInit(uint8_t drive, Partition *activePart, FatVolume *vol)
 
     vol->rootEntries = bpb->rootEntriesCount;
 
-    LoadRootDir(vol);
+    if (!LoadRootDir(vol))
+	return FS_ROOT_DIR_NOT_LOADED;
 
     return FS_OK;
 }
 
-static void *Fat16ReadFile(const char *file, size_t size, uintptr_t dst, FsErr *err, FatVolume *vol)
+uint32_t FatGetSize(const char *file, FsErr *err)
 {
-    printf("reading %zu bytes from %s...\n", size, file);
-    if (size == 0) return NULL;
-    return NULL;
+    struct DirEnt *ent = GetEntry(file, err);
+    return ent->size;
+}
+
+// reads size bytes of a file and puts them to dst in memory, if size is 0 it reads the whole file
+static void *Fat16ReadFile(const char *file, size_t size, uintptr_t dst, FatVolume *vol, FsErr *err)
+{
+    struct DirEnt *ent = GetEntry(file, err);
+
+    size_t bytesToRead = size == 0 ? (size_t)ent->size : size;
+    uint32_t clusterSize = SECTOR_SIZE * vol->sectorsPerCluster;
+    uint32_t remainingClusters = bytesToRead / clusterSize + (bytesToRead % clusterSize != 0 ? 1 : 0);
+
+    uint16_t cluster = ent->firstClusterLow;
+    uintptr_t dest = dst;
+    while (remainingClusters > 0)
+    {
+	if (!LoadCluster(cluster, dest, vol))
+	    return NULL;
+	
+	remainingClusters--;
+	dest += clusterSize;
+	if (remainingClusters == 0) break;
+
+	cluster = GetNextCuster(cluster, vol);
+	if (cluster == 0xfff7) return NULL;
+	if (cluster > 2) return NULL;
+	if (cluster >= 0xfff8) return NULL;
+    }
+
+    return (void*)dst;
 }
 
 void *FatReadFile(const char *file, size_t size, uintptr_t dst, FatVolume *vol, FsErr *err)
@@ -320,7 +358,7 @@ void *FatReadFile(const char *file, size_t size, uintptr_t dst, FatVolume *vol, 
     switch (vol->type)
     {
 	case FAT_16:
-	    result = Fat16ReadFile(file, size, dst, err, vol);
+	    result = Fat16ReadFile(file, size, dst, vol, err);
 	    break;
 
 	default:
@@ -330,14 +368,3 @@ void *FatReadFile(const char *file, size_t size, uintptr_t dst, FatVolume *vol, 
 }
 
 
-Partition *GetActivePartition(void)
-{
-    static struct Mbr *mbr = (struct Mbr*)(MBR_POS);
-    for (int i = 0; i < 4; i++)
-    {
-	if (mbr->table[i].active == 0x80) 
-	    return &mbr->table[i];
-    }
-
-    return NULL;
-}
