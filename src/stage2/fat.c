@@ -345,7 +345,7 @@ static void *Fat16ReadFile(const char *file, size_t size, uintptr_t dst, FatVolu
 
 	cluster = GetNextCuster(cluster, vol);
 	if (cluster == 0xfff7) return NULL;
-	if (cluster > 2) return NULL;
+	if (cluster < 2) return NULL;
 	if (cluster >= 0xfff8) return NULL;
     }
 
