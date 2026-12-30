@@ -11,112 +11,112 @@
 
 struct Mbr
 {
-    uint8_t		raw[440];
+    uint8_t     raw[440];
 
     //optional fields
-    uint32_t		diskId;
-    uint16_t		reserved;
+    uint32_t    diskId;
+    uint16_t    reserved;
 
-    Partition		table[4];
+    Partition   table[4];
 
-    uint16_t		bootSignature;
+    uint16_t    bootSignature;
 } __attribute__((packed));
 
 struct Ext16
 {
-    uint8_t 	driveNumber;
-    uint8_t	flags;
-    uint8_t	signature;
-    uint32_t	volumeId;
+    uint8_t     driveNumber;
+    uint8_t     flags;
+    uint8_t     signature;
+    uint32_t    volumeId;
 
-    char	volumeLabel[11];
-    char	systemIdentifier[8];
+    char        volumeLabel[11];
+    char        systemIdentifier[8];
 
-    uint8_t	raw[448];
+    uint8_t     raw[448];
 } __attribute__((packed));
 
 struct Ext32
 {
-    uint32_t	sectorsPerFat32;
-    uint16_t	flags;
-    uint16_t	fatVersion;
-    uint32_t	rootCluster;
-    uint16_t	fsInfoSector;
-    uint16_t	backupBootSector;
-    
-    uint8_t	reserved[12];
+    uint32_t    sectorsPerFat32;
+    uint16_t    flags;
+    uint16_t    fatVersion;
+    uint32_t    rootCluster;
+    uint16_t    fsInfoSector;
+    uint16_t    backupBootSector;
 
-    uint8_t	driveNumber;
-    uint8_t	ntFlags;
-    uint8_t	signature;
-    uint32_t	volumeId;
+    uint8_t     reserved[12];
 
-    char	volumeLabel[11];
-    char	systemIdentifier[8];
+    uint8_t     driveNumber;
+    uint8_t     ntFlags;
+    uint8_t     signature;
+    uint32_t    volumeId;
 
-    uint8_t	raw[420];
+    char        volumeLabel[11];
+    char        systemIdentifier[8];
+
+    uint8_t     raw[420];
 } __attribute__((packed));
 
 struct Bpb
 {
-    uint8_t 	jmp[3];
-    char 	oemName[8];
+    uint8_t     jmp[3];
+    char        oemName[8];
 
-    uint16_t 	bytesPerSector;
-    uint8_t 	sectorsPerCluster;
-    uint16_t 	reservedSectors;
-    uint8_t 	fatCount;
-    uint16_t 	rootEntriesCount;
-    uint16_t 	totalSectors16;
-    uint8_t 	mediadescriptor;
-    uint16_t 	sectorsPerFat16;
-    uint16_t 	sectorsPerTrack;
-    uint16_t 	headCount;
-    uint32_t 	hiddenSectors;
-    uint32_t 	totalSectors32;
+    uint16_t    bytesPerSector;
+    uint8_t     sectorsPerCluster;
+    uint16_t    reservedSectors;
+    uint8_t     fatCount;
+    uint16_t    rootEntriesCount;
+    uint16_t    totalSectors16;
+    uint8_t     mediadescriptor;
+    uint16_t    sectorsPerFat16;
+    uint16_t    sectorsPerTrack;
+    uint16_t    headCount;
+    uint32_t    hiddenSectors;
+    uint32_t    totalSectors32;
 
     union {
-	struct Ext16 ext16;
-	struct Ext32 ext32;
+        struct Ext16 ext16;
+        struct Ext32 ext32;
     } ext;
 
-    uint16_t	bootSignature;
+    uint16_t    bootSignature;
 } __attribute__((packed));
 
 struct DirEnt
 {
-    unsigned char	fileName[11];
-    uint8_t		attributes;
-    uint8_t		reserved;
-    uint8_t		creationTimeTenth;
-    uint16_t		creationTime;
-    uint16_t		creationDate;
-    uint16_t		lastAccessDate;
-    uint16_t		firstClusterHigh; //for FAT 12 and FAT 16 always 0
-    uint16_t		lastModTime;
-    uint16_t		lastModDate;
-    uint16_t		firstClusterLow;
-    uint32_t		size;
+    unsigned char   fileName[11];
+    uint8_t         attributes;
+    uint8_t         reserved;
+    uint8_t         creationTimeTenth;
+    uint16_t        creationTime;
+    uint16_t        creationDate;
+    uint16_t        lastAccessDate;
+    uint16_t        firstClusterHigh; //for FAT 12 and FAT 16 always 0
+    uint16_t        lastModTime;
+    uint16_t        lastModDate;
+    uint16_t        firstClusterLow;
+    uint32_t        size;
 } __attribute__((packed));
 
 struct longFile
 {
-    uint8_t	order;
-    char	firstChars[10];
-    uint8_t	attribute; //always 0x0F
-    uint8_t	type;
-    uint8_t	checksum;
-    char	middleChars[12];
-    uint16_t	zero; //always 0
-    char	finalChars[4];
+    uint8_t     order;
+    char        firstChars[10];
+    uint8_t     attribute; //always 0x0F
+    uint8_t     type;
+    uint8_t     checksum;
+    char        middleChars[12];
+    uint16_t    zero; //always 0
+    char        finalChars[4];
 } __attribute__((packed));
 
 static struct
 {
     /*union DirSlot {
-	struct DirEnt ent;
-	struct longFile lfn;
-    } *dir;*/
+      struct DirEnt ent;
+      struct longFile lfn;
+      } *dir;*/
 
     struct DirEnt *dir;
     uint32_t entries;
@@ -127,8 +127,8 @@ static Partition *GetActivePartition(void)
     static struct Mbr *mbr = (struct Mbr*)(MBR_POS);
     for (int i = 0; i < 4; i++)
     {
-	if (mbr->table[i].active == 0x80) 
-	    return &mbr->table[i];
+        if (mbr->table[i].active == 0x80) 
+            return &mbr->table[i];
     }
 
     return NULL;
@@ -155,35 +155,35 @@ static bool To83(const char *str, char out[12])
 
     for (size_t i = 0; i < len; i++, name++)
     {
-	if (str[i] != '.')
-	{
-	    *name = toupper(str[i]);
-	}
-	else
-	{
-	    if (i > 8) return false;
-	    remaining = 8 - i;
-	    for (size_t j = 0; j < remaining; j++, name++)
-	    {
-		*name = ' ';
-	    }
-	    str += i + 1;
-	    break;
-	}
+        if (str[i] != '.')
+        {
+            *name = toupper(str[i]);
+        }
+        else
+        {
+            if (i > 8) return false;
+            remaining = 8 - i;
+            for (size_t j = 0; j < remaining; j++, name++)
+            {
+                *name = ' ';
+            }
+            str += i + 1;
+            break;
+        }
     }
 
     for (size_t i = 0; i < 3; i++, str++, name++)
     {
-	if (*str == '\0')
-	{
-	    remaining = 3 - i;
-	    for (size_t j = 0; j < remaining; j++, name++)
-		*name = ' ';
+        if (*str == '\0')
+        {
+            remaining = 3 - i;
+            for (size_t j = 0; j < remaining; j++, name++)
+                *name = ' ';
 
-	    break;
-	}
-	    
-	*name = toupper(*str);
+            break;
+        }
+
+        *name = toupper(*str);
     }
 
     *name = '\0';
@@ -194,8 +194,8 @@ static struct DirEnt *GetEntry(const char *file, FsErr *err)
 {
     if (!rootDir.dir)
     {
-	*err = FS_ROOT_DIR_NOT_LOADED;
-	return NULL;
+        *err = FS_ROOT_DIR_NOT_LOADED;
+        return NULL;
     }
 
     char file83[12];
@@ -203,17 +203,17 @@ static struct DirEnt *GetEntry(const char *file, FsErr *err)
 
     for (size_t i = 0; i < rootDir.entries; i++)
     {
-	struct DirEnt current = rootDir.dir[i];
-	if (current.fileName[0] == 0x00) break; //end of a chain
-	if (current.fileName[0] == 0xe5) continue; //this entry was deleted
-	if (current.attributes & LFN) continue;
-	if (current.attributes & (VOLUME_ID | DIRECTORY)) continue;
+        struct DirEnt current = rootDir.dir[i];
+        if (current.fileName[0] == 0x00) break; //end of a chain
+        if (current.fileName[0] == 0xe5) continue; //this entry was deleted
+        if (current.attributes & LFN) continue;
+        if (current.attributes & (VOLUME_ID | DIRECTORY)) continue;
 
-	if (memcmp(current.fileName, file83, 11) == 0)
-	{
-	    *err = FS_OK;
-	    return &(rootDir.dir[i]);
-	}
+        if (memcmp(current.fileName, file83, 11) == 0)
+        {
+            *err = FS_OK;
+            return &(rootDir.dir[i]);
+        }
     }
 
     *err = FS_FILE_NOT_FOUND;
@@ -224,7 +224,7 @@ static bool LoadCluster(uint16_t cluster, uintptr_t location, FatVolume *vol)
 {
     uint64_t lba = (uint64_t)(cluster - 2) * vol->sectorsPerCluster + vol->dataLba;
     if (!ReadDisk(vol->drive, vol->sectorsPerCluster, lba, location))
-	return false;
+        return false;
 
     return true;
 }
@@ -245,11 +245,11 @@ static uint16_t GetNextCuster(uint16_t currentCluster, FatVolume *vol)
 static FatType FatDetect(FatVolume *vol)
 {
     if (vol->totalClusters < 4085)
-	return FAT_12;
+        return FAT_12;
     else if (vol->totalClusters < 65525)
-	return FAT_16;
+        return FAT_16;
     else
-	return FAT_32;
+        return FAT_32;
 }
 
 FsErr FatInit(uint8_t drive, FatVolume *vol)
@@ -259,7 +259,7 @@ FsErr FatInit(uint8_t drive, FatVolume *vol)
 
     struct Bpb *bpb = ReadDisk(drive, 1, activePart->startLba, VBR_POS);
     if (!bpb || bpb->bootSignature != BOOT_SIG)
-	return FS_NO_BOOT_SIGNATURE;
+        return FS_NO_BOOT_SIGNATURE;
 
     uint16_t bps = bpb->bytesPerSector;
     uint8_t scale = bps / SECTOR_SIZE;
@@ -267,34 +267,34 @@ FsErr FatInit(uint8_t drive, FatVolume *vol)
     //exFat is not supported; bps must be a power of two >= 512
     if (bps >= 512 && (bps & (bps - 1)) == 0 && bpb->sectorsPerCluster != 0)
     {
-	uint32_t totalSectors = bpb->totalSectors16 == 0
-	    ? bpb->totalSectors32
-	    : bpb->totalSectors16;
+        uint32_t totalSectors = bpb->totalSectors16 == 0
+            ? bpb->totalSectors32
+            : bpb->totalSectors16;
 
-	uint32_t fatSectors = bpb->fatCount * (bpb->sectorsPerFat16 == 0
-	    ? bpb->ext.ext32.sectorsPerFat32
-	    : bpb->sectorsPerFat16);
+        uint32_t fatSectors = bpb->fatCount * (bpb->sectorsPerFat16 == 0
+            ? bpb->ext.ext32.sectorsPerFat32
+            : bpb->sectorsPerFat16);
 
-	uint32_t rootSectors = ((uint32_t)bpb->rootEntriesCount * 32 + (bps - 1)) / bps;
+        uint32_t rootSectors = ((uint32_t)bpb->rootEntriesCount * 32 + (bps - 1)) / bps;
 
-	uint32_t dataSectors = totalSectors - (fatSectors + rootSectors + bpb->reservedSectors);
+        uint32_t dataSectors = totalSectors - (fatSectors + rootSectors + bpb->reservedSectors);
 
-	vol->totalClusters = dataSectors / bpb->sectorsPerCluster;
+        vol->totalClusters = dataSectors / bpb->sectorsPerCluster;
 
-	//translate everything to bios sectors
-	vol->totalSectors = totalSectors * scale;
-	vol->fatSectors = fatSectors * scale;
+        //translate everything to bios sectors
+        vol->totalSectors = totalSectors * scale;
+        vol->fatSectors = fatSectors * scale;
 
-	vol->rootSectors = rootSectors * scale;
-	if ((uint32_t)vol->rootSectors * SECTOR_SIZE > SCRATCH_BUFFER_POS)
-	    return FS_NOT_SUPPORTED; //rootdir got to big
+        vol->rootSectors = rootSectors * scale;
+        if ((uint32_t)vol->rootSectors * SECTOR_SIZE > SCRATCH_BUFFER_POS)
+            return FS_NOT_SUPPORTED; //rootdir got to big
 
-	vol->dataSectors = dataSectors * scale;
+        vol->dataSectors = dataSectors * scale;
 
-	vol->type = FatDetect(vol);
+        vol->type = FatDetect(vol);
     }
     else
-	vol->type = FAT_UNKNOWN;
+        vol->type = FAT_UNKNOWN;
 
     vol->reserved = bpb->reservedSectors * scale;
     vol->sectorsPerCluster = bpb->sectorsPerCluster * scale;
@@ -306,13 +306,13 @@ FsErr FatInit(uint8_t drive, FatVolume *vol)
     vol->drive = drive;
 
     vol->rootCluster = vol->type == FAT_32
-	? bpb->ext.ext32.rootCluster
-	: 0;
+        ? bpb->ext.ext32.rootCluster
+        : 0;
 
     vol->rootEntries = bpb->rootEntriesCount;
 
     if (!LoadRootDir(vol))
-	return FS_ROOT_DIR_NOT_LOADED;
+        return FS_ROOT_DIR_NOT_LOADED;
 
     return FS_OK;
 }
@@ -336,17 +336,17 @@ static void *Fat16ReadFile(const char *file, size_t size, uintptr_t dst, FatVolu
     uintptr_t dest = dst;
     while (remainingClusters > 0)
     {
-	if (!LoadCluster(cluster, dest, vol))
-	    return NULL;
-	
-	remainingClusters--;
-	dest += clusterSize;
-	if (remainingClusters == 0) break;
+        if (!LoadCluster(cluster, dest, vol))
+            return NULL;
 
-	cluster = GetNextCuster(cluster, vol);
-	if (cluster == 0xfff7) return NULL;
-	if (cluster < 2) return NULL;
-	if (cluster >= 0xfff8) return NULL;
+        remainingClusters--;
+        dest += clusterSize;
+        if (remainingClusters == 0) break;
+
+        cluster = GetNextCuster(cluster, vol);
+        if (cluster == 0xfff7) return NULL;
+        if (cluster < 2) return NULL;
+        if (cluster >= 0xfff8) return NULL;
     }
 
     return (void*)dst;
@@ -357,12 +357,12 @@ void *FatReadFile(const char *file, size_t size, uintptr_t dst, FatVolume *vol, 
     void *result;
     switch (vol->type)
     {
-	case FAT_16:
-	    result = Fat16ReadFile(file, size, dst, vol, err);
-	    break;
+        case FAT_16:
+            result = Fat16ReadFile(file, size, dst, vol, err);
+            break;
 
-	default:
-	    result = NULL;
+        default:
+            result = NULL;
     }
     return result;
 }
