@@ -11,13 +11,13 @@ typedef uint16_t fatCluster16_t;
 
 typedef enum
 {
-    READ_ONLY	= 0x01,
-    HIDDEN	= 0x02,
-    SYSTEM	= 0x04,
-    VOLUME_ID	= 0x08,
-    DIRECTORY	= 0x10,
-    ARCHIVE	= 0x20,
-    LFN		= READ_ONLY | HIDDEN | SYSTEM | VOLUME_ID
+    READ_ONLY   = 0x01,
+    HIDDEN      = 0x02,
+    SYSTEM      = 0x04,
+    VOLUME_ID   = 0x08,
+    DIRECTORY   = 0x10,
+    ARCHIVE     = 0x20,
+    LFN         = READ_ONLY | HIDDEN | SYSTEM | VOLUME_ID
 } FatAttribute;
 
 typedef enum
@@ -66,20 +66,20 @@ typedef struct
 
 typedef struct
 {
-    uint8_t 	active;
+    uint8_t     active;
     
     //start of partition
-    uint8_t 	startingHead;
-    uint16_t 	start; //bits 0-5: starting sector bits 6-15: starting cylinder
+    uint8_t     startingHead;
+    uint16_t    start; //bits 0-5: starting sector bits 6-15: starting cylinder
 
-    uint8_t 	systemId;
+    uint8_t     systemId;
     
     //end of partition
-    uint8_t 	endingHead;
-    uint16_t 	end; //bits 0-5: ending sector bits 6-15: ending cylinder
+    uint8_t     endingHead;
+    uint16_t    end; //bits 0-5: ending sector bits 6-15: ending cylinder
 
-    uint32_t 	startLba;
-    uint32_t 	totalSectors;
+    uint32_t    startLba;
+    uint32_t    totalSectors;
 } __attribute__((packed)) Partition;
 
 FsErr FatInit(uint8_t drive, FatVolume *vol);

@@ -14,7 +14,7 @@ static uint16_t color = ((BLACK << 4) | WHITE) << 8;
 static void BlankRow(int y)
 {
     for (int x = 0; x < COLS; x++)
-	vga[COLS * y + x] = color | ' ';
+        vga[COLS * y + x] = color | ' ';
 }
 
 //shifts the whole screen up by one row, the caller is responsible for
@@ -22,7 +22,7 @@ static void BlankRow(int y)
 static void ScrollUp(void)
 {
     for (int i = 0; i < (ROWS - 1) * COLS; i++)
-	vga[i] = vga[i + COLS];
+        vga[i] = vga[i + COLS];
 
     BlankRow(ROWS - 1);
 }
@@ -31,33 +31,33 @@ void Putc(char c)
 {
     switch (c)
     {
-	case '\n':
-	    cursorX = 0;
-	    cursorY++;
-	    break;
-	case '\r':
-	    cursorX = 0;
-	    break;
-	case '\t':
-	    cursorX= (cursorX + 8) & ~7;
-	    break;
-	default:
-	    vga[COLS * cursorY + cursorX] = color | c;
-	    cursorX++;
-	    break;
+        case '\n':
+            cursorX = 0;
+            cursorY++;
+            break;
+        case '\r':
+            cursorX = 0;
+            break;
+        case '\t':
+            cursorX= (cursorX + 8) & ~7;
+            break;
+        default:
+            vga[COLS * cursorY + cursorX] = color | c;
+            cursorX++;
+            break;
     }
 
     //wrap around at the right margin
     if (cursorX >= COLS)
     {
-	cursorX = 0;
-	cursorY++;
+        cursorX = 0;
+        cursorY++;
     }
 
     if (cursorY >= ROWS)
     {
-	cursorY = ROWS - 1;
-	ScrollUp();
+        cursorY = ROWS - 1;
+        ScrollUp();
     }
 }
 
@@ -80,7 +80,7 @@ void SetColor(Color fg, Color bg)
 void ClearScreen(void)
 {
     for (int y = 0; y < ROWS; y++)
-	BlankRow(y);
+        BlankRow(y);
 
     cursorX = 0;
     cursorY = 0;
@@ -89,7 +89,7 @@ void ClearScreen(void)
 void Puts(const char *msg)
 {
     for (int i = 0; msg[i] != '\0'; i++)
-	Putc(msg[i]);
+        Putc(msg[i]);
 }
 
 void PutsAt(int x, int y, Color foreground, Color background, const char *msg)
